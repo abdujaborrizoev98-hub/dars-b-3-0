@@ -1,0 +1,393 @@
+<!DOCTYPE html>
+<html lang="tg" data-theme="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>DARS B 3.0 — Платформаи таълимӣ, Администратор ва Сертификат</title>
+  <style>
+    :root {
+      --bg: #0b1020; --card: #131b33; --card-2: #192444;
+      --text: #f1f5f9; --muted: #94a3b8;
+      --accent: #3b82f6; --accent-2: #10b981; --gold: #f59e0b; --danger: #ef4444;
+      --border: rgba(148, 163, 184, 0.18);
+    }
+    [data-theme="light"] {
+      --bg: #f4f7fb; --card: #ffffff; --card-2: #eef2f7;
+      --text: #0f172a; --muted: #475569;
+      --accent: #2563eb; --accent-2: #059669; --gold: #d97706; --danger: #dc2626;
+      --border: rgba(15, 23, 42, 0.12);
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); }
+    header {
+      position: sticky; top: 0; z-index: 20;
+      background: var(--card); border-bottom: 1px solid var(--border);
+      padding: 12px 16px; display: flex; flex-wrap: wrap; gap: 8px;
+      align-items: center; justify-content: space-between;
+    }
+    .brand { font-weight: 800; font-size: 1.05rem; display: flex; gap: 8px; align-items: center; flex-wrap: wrap; }
+    .badge { background: var(--accent); color: #fff; padding: 3px 8px; border-radius: 999px; font-size: 0.72rem; }
+    .badge.gold { background: var(--gold); color: #000; font-weight: 700; }
+    select, button, input {
+      background: var(--card-2); color: var(--text);
+      border: 1px solid var(--border); border-radius: 10px;
+      padding: 8px 10px; font-size: 0.88rem;
+    }
+    button { cursor: pointer; font-weight: 600; }
+    button.primary { background: var(--accent); color: #fff; border: none; }
+    button.success { background: var(--accent-2); color: #fff; border: none; }
+    button.gold { background: var(--gold); color: #000; border: none; }
+    button.danger { background: var(--danger); color: #fff; border: none; }
+    .container { max-width: 1140px; margin: 16px auto; padding: 0 14px; display: grid; gap: 16px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 14px; }
+    .card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 16px; }
+    .muted { color: var(--muted); font-size: 0.88rem; }
+    .hidden { display: none !important; }
+    .topic-list { max-height: 430px; overflow-y: auto; margin-top: 8px; }
+    .topic-item {
+      background: var(--card-2); padding: 9px 11px; border-radius: 10px;
+      display: flex; justify-content: space-between; align-items: center;
+      cursor: pointer; margin-bottom: 6px; border: 1px solid transparent;
+    }
+    .topic-item.active { border-color: var(--accent); }
+    .part-box { background: var(--card-2); padding: 10px 12px; border-radius: 10px; margin-bottom: 8px; }
+    .part-title { font-weight: 700; color: var(--accent); margin-bottom: 4px; font-size: 0.9rem; }
+    .option { display: block; width: 100%; text-align: left; margin: 6px 0; }
+    table { width: 100%; border-collapse: collapse; margin-top: 8px; font-size: 0.86rem; }
+    th, td { text-align: left; padding: 8px; border-bottom: 1px solid var(--border); }
+
+    /* СТИЛИ СЕРТИФИКАТ */
+    .cert-box {
+      border: 4px double var(--gold);
+      border-radius: 16px;
+      padding: 24px;
+      text-align: center;
+      background: radial-gradient(circle at top, rgba(245, 158, 11, 0.12), transparent 70%), var(--card-2);
+      margin-top: 12px;
+    }
+    .cert-title { font-size: 1.5rem; font-weight: 800; color: var(--gold); letter-spacing: 1px; }
+    .cert-name { font-size: 1.35rem; font-weight: 800; margin: 10px 0; text-decoration: underline; }
+    @media print {
+      body * { visibility: hidden; }
+      #certSection, #certSection * { visibility: visible; }
+      #certSection { position: fixed; inset: 0; margin: 0; border: none; background: #fff; color: #000; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="brand">
+      <span>DARS B 3.0</span>
+      <span class="badge">50 Мавзӯъ • 1000 Савол</span>
+      <span class="badge gold" id="dbStatusBadge">Режими санҷишӣ</span>
+    </div>
+    <div style="display:flex; gap:8px; flex-wrap:wrap;">
+      <select id="langSelect" onchange="changeLang(this.value)">
+        <option value="tg">Тоҷикӣ</option>
+        <option value="ru">Русский</option>
+        <option value="en">English</option>
+      </select>
+      <button onclick="toggleTheme()">🌓 Дизайн</button>
+      <button class="gold" onclick="toggleAdminModal()">🔐 Панели Администратор</button>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- ВУРУДИ ДОНИШҶӮ -->
+    <section class="card">
+      <h3 id="welcomeTitle">Хуш омадед ба DARS B 3.0</h3>
+      <p class="muted">Логин ва пароли муваққатии додаи Администраторро ворид кунед:</p>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:8px;">
+        <input id="stuNameInput" placeholder="Логин (мисол: ali_26)" style="flex:1; min-width:160px;" />
+        <input id="stuPassInput" type="password" placeholder="Парол" style="flex:1; min-width:160px;" />
+        <button class="primary" onclick="loginUser()">Ворид шудан</button>
+      </div>
+      <p id="loginMsg" class="muted"></p>
+    </section>
+
+    <!-- ПАНЕЛИ МАХСУСИ АДМИНИСТРАТОР (ПИНҲОН ТО ВОРИД ШУДАНИ АДМИН) -->
+    <section id="adminPanel" class="card hidden" style="border-color: var(--gold);">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <h3>🔐 Панели Администратор (Идоракунии пурра)</h3>
+        <button class="danger" onclick="document.getElementById('adminPanel').classList.add('hidden')">Пӯшидан</button>
+      </div>
+      <div class="grid-2" style="margin-top:12px;">
+        <div>
+          <h4>1. Сохтани ҳисоби нави донишҷӯ</h4>
+          <input id="newUser" placeholder="Логини нав (мисол: said_26)" style="width:100%; margin-bottom:8px;" />
+          <input id="newPass" placeholder="Пароли муваққатӣ (на кам аз 6 рамз)" style="width:100%; margin-bottom:8px;" />
+          <button class="success" onclick="addStudent()">+ Сохтани ҳисоб</button>
+          <div id="createdUsers" class="muted" style="margin-top:8px;"></div>
+        </div>
+        <div>
+          <h4>2. Ҳисобот ва назорати донишҷӯён</h4>
+          <input id="filterStudentInput" oninput="filterResults()" placeholder="Ҷустуҷӯи натиҷа бо номи донишҷӯ..." style="width:100%; margin-bottom:8px;" />
+          <button class="primary" onclick="exportCSV()">📥 Содироти ҳисобот (CSV / Excel)</button>
+        </div>
+      </div>
+    </section>
+
+    <!-- 50 МАВЗӮЪ ВА СОХТОРИ 8-ҚИСМА -->
+    <section class="grid-2">
+      <div class="card">
+        <h3>Рӯйхати 50 мавзӯи дарсӣ</h3>
+        <input id="topicSearch" oninput="renderTopics()" placeholder="Ҷустуҷӯ (1–50, Router, AI, Drive)..." style="width:100%;" />
+        <div class="topic-list" id="topicList"></div>
+      </div>
+
+      <div class="card">
+        <h3 id="topicHeading">44. Google Drive — Файлҳои онлайн</h3>
+        <div id="topicParts"></div>
+      </div>
+    </section>
+
+    <!-- 5 НАМУДИ ТЕСТ -->
+    <section class="card">
+      <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px;">
+        <h3>Системаи тест (5 намуд)</h3>
+        <select id="quizTypeSelect" onchange="renderQuizMode()">
+          <option value="topic">1. Интихобӣ (Аз рӯйи мавзӯъ)</option>
+          <option value="tf">2. Дуруст ё нодуруст</option>
+          <option value="match">3. Ҷуфткунӣ</option>
+          <option value="fill">4. Ҷойи холӣ</option>
+          <option value="mixed">5. Имтиҳони омехта</option>
+        </select>
+      </div>
+      <p id="qText" style="margin-top:10px; font-weight:600;"></p>
+      <div id="qArea"></div>
+      <div style="display:flex; gap:8px; flex-wrap:wrap; margin-top:10px;">
+        <button class="primary" onclick="checkTest()">Санҷидани тест</button>
+        <button id="getCertBtn" class="gold hidden" onclick="showCertificate()">🏆 Гирифтани Сертификат</button>
+      </div>
+      <p id="qResult" class="muted"></p>
+    </section>
+
+    <!-- БАХШИ СЕРТИФИКАТ -->
+    <section id="certSection" class="card hidden">
+      <div class="cert-box">
+        <div class="cert-title">СЕРТИФИКАТИ ХАТМ — DARS B 3.0</div>
+        <p class="muted">Бо ин ҳуҷҷат тасдиқ карда мешавад, ки донишҷӯ:</p>
+        <div class="cert-name" id="certStudentName">Алӣ</div>
+        <p>барномаи таълимӣ ва санҷиширо аз рӯйи мавзӯи:</p>
+        <p><strong id="certTopicName">44. Google Drive — Файлҳои онлайн</strong></p>
+        <p>бо натиҷаи <strong id="certScoreText">95% (Аъло)</strong> бо муваффақият анҷом дод.</p>
+        <p class="muted" id="certDateText"></p>
+      </div>
+      <div style="margin-top:10px; display:flex; gap:8px;">
+        <button class="success" onclick="window.print()">🖨️ Чоп / Захира ба PDF</button>
+        <button onclick="document.getElementById('certSection').classList.add('hidden')">Пӯшидан</button>
+      </div>
+    </section>
+
+    <!-- ҶАДВАЛИ ПЕШСАФОН ВА АРХИВ -->
+    <section class="card">
+      <h3>Ҷадвали пешсафон ва архиви натиҷаҳо</h3>
+      <table>
+        <thead>
+          <tr><th>Донишҷӯ</th><th>Мавзӯъ</th><th>Хол</th><th>Фоиз</th><th>Баҳо</th></tr>
+        </thead>
+        <tbody id="scoreTable">
+          <tr><td>Алӣ</td><td>44. Google Drive — Файлҳои онлайн</td><td>950</td><td>95%</td><td>Аъло</td></tr>
+          <tr><td>Фарид</td><td>49. Cybersecurity — Амнияти рақамӣ</td><td>900</td><td>90%</td><td>Аъло</td></tr>
+          <tr><td>Саид</td><td>48. Router — Роутер ва танзим</td><td>850</td><td>85%</td><td>Хуб</td></tr>
+          <tr><td>Меҳроҷ</td><td>45. Database — Махзани маълумот</td><td>800</td><td>80%</td><td>Хуб</td></tr>
+        </tbody>
+      </table>
+    </section>
+  </main>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
+    import { getAuth, signInWithEmailAndPassword, createUserWithEmailAndPassword } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-auth.js";
+    import { getFirestore, collection, addDoc, getDocs, query, orderBy, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-firestore.js";
+
+    // =========================================================================
+    // 1. КАЛИДИ FIREBASE-И ХУДРО ДАР ИН ҶО ГУЗОРЕД:
+    // =========================================================================
+    const firebaseConfig = {
+      apiKey: "КАЛИДИ_ХУДРО_ГУЗОРЕД",
+      authDomain: "ЛОИҲАИ_ШУМО.firebaseapp.com",
+      projectId: "ЛОИҲАИ_ШУМО",
+      storageBucket: "ЛОИҲАИ_ШУМО.appspot.com",
+      messagingSenderId: "000000000000",
+      appId: "1:000000000000:web:000000000000"
+    };
+
+    // ПАРОЛИ ПАНЕЛИ АДМИНИСТРАТОР (МЕТАВОНЕД ИВАЗ КУНЕД):
+    const ADMIN_SECRET = "admin123";
+
+    let auth = null, db = null;
+    const isFirebaseReady = firebaseConfig.apiKey !== "КАЛИДИ_ХУДРО_ГУЗОРЕД";
+    if (isFirebaseReady) {
+      const app = initializeApp(firebaseConfig);
+      auth = getAuth(app);
+      db = getFirestore(app);
+      document.getElementById("dbStatusBadge").textContent = "Firebase пайваст аст";
+    }
+
+    // Номгӯи пурраи 50 мавзӯъ
+    const baseNames = [
+      "1. Компютер ва намудҳои он", "2. Қисмҳои асосии компютер", "3. Протсессор (CPU)",
+      "4. Хотираи фаврӣ (RAM)", "5. Диски сахт (HDD ва SSD)", "6. Монитор ва экран",
+      "7. Клавиатура ва муш", "8. Принтер ва сканер", "9. Системаи оператсионӣ",
+      "10. Windows — Интерфейс ва кор", "11. Файлҳо ва папкаҳо", "12. Танзимоти система",
+      "13. Барномаҳои стандартӣ", "14. Архиваторҳо (ZIP / RAR)", "15. Антивирусҳо",
+      "16. Microsoft Word — Асосҳо", "17. Форматбандии матн дар Word", "18. Ҷадвалҳо дар Word",
+      "19. Расм ва диаграмма дар Word", "20. Чопи ҳуҷҷатҳо", "21. Microsoft Excel — Асосҳо",
+      "22. Формулаҳо дар Excel", "23. Функсияҳои мантиқӣ", "24. Диаграммаҳо дар Excel",
+      "25. Филтр ва ҷобаҷогузорӣ", "26. Microsoft PowerPoint", "27. Дизайни слайдҳо",
+      "28. Аниматсия ва гузаришҳо", "29. Намоиши презентатсия", "30. Системаҳои ҳисоб",
+      "31. Воҳидҳои ченаки иттилоот", "32. Алгоритм ва намудҳои он", "33. Блок-схемаҳо",
+      "34. Асосҳои барномасозӣ", "35. HTML — Сохтори сомона", "36. CSS — Дизайни сомона",
+      "37. JavaScript — Интерактив", "38. Google Chrome — Браузер", "39. Mozilla Firefox — Браузер",
+      "40. Microsoft Edge — Браузер", "41. Telegram — Паёмрасон", "42. Email — Почтаи электронӣ",
+      "43. Cloud Storage — Нигоҳдории абрӣ", "44. Google Drive — Файлҳои онлайн",
+      "45. Database — Махзани маълумот", "46. Server — Сервер ва намудҳо",
+      "47. Network — Шабакаҳои компютерӣ", "48. Router — Роутер ва танзим",
+      "49. Cybersecurity — Амнияти рақамӣ", "50. Artificial Intelligence — Зеҳни сунъӣ"
+    ];
+
+    const lessons = {};
+    baseNames.forEach((fullTitle, idx) => {
+      const id = idx + 1;
+      lessons[id] = {
+        id,
+        title: fullTitle,
+        parts: [
+          ["1. Мафҳум ва таъриф", `Таърифи илмӣ ва соддаи мавзӯи «${fullTitle}» барои фаҳмиши дақиқи донишҷӯ.`],
+          ["2. Таърихи пайдоиш", `Марҳилаҳои асосии пайдоиш ва рушди технологияи марбут ба «${fullTitle}».`],
+          ["3. Вазифа ва тарзи кор", `Чӣ тавр «${fullTitle}» кор мекунад ва кадом вазифаҳои асосиро иҷро менамояд.`],
+          ["4. Намудҳо ва қисмҳо", `Тақсимот, намудҳои маъмул ва ҷузъҳои калидии «${fullTitle}».`],
+          ["5. Расмҳои шарҳдиҳанда", `Нақша, скриншот ва тасвирҳои фаҳмондадиҳандаи мавзӯъ.`],
+          ["6. Мисолҳои амалӣ", `Истифодаи воқеии «${fullTitle}» дар таҳсил, кор ва ҳаёти рӯзмарра.`],
+          ["7. Саволу ҷавоб", `Саволҳои калидии такрорӣ бо ҷавобҳои кӯтоҳ ва равшан аз рӯйи мавзӯъ.`],
+          ["8. Тест аз рӯйи мавзӯъ", `Дар қисми поён тести ин мавзӯъро супоред ва баҳо гиред.`]
+        ],
+        q: `Кадом тавсиф ба мавзӯи «${fullTitle}» мувофиқ аст?`,
+        opts: [
+          `Мафҳум ва татбиқи амалии ${fullTitle}`,
+          `Танҳо дастгоҳи барқии беалоқа`,
+          `Ягон вазифаи иттилоотӣ надорад`
+        ],
+        ans: `Мафҳум ва татбиқи амалии ${fullTitle}`
+      };
+    });
+
+    // Тафсили пурра барои мавзӯъҳои 44, 49, 50
+    lessons[44].parts[0][1] = "Google Drive хидмати нигоҳдории абрии файлҳост, ки имкон медиҳад ҳуҷҷат, расм ва видеоро дар интернет нигоҳ доред ва мубодила кунед.";
+    lessons[44].q = "Кадом ҳуқуқ дар Google Drive танҳо барои дидани файл бе таҳрир аст?";
+    lessons[44].opts = ["Viewer (Тамошобин)", "Editor (Муҳаррир)", "Trash (Сабад)"];
+    lessons[44].ans = "Viewer (Тамошобин)";
+
+    lessons[49].parts[0][1] = "Амнияти рақамӣ (Cybersecurity) маҷмӯи усулҳо барои ҳифзи дастгоҳҳо, шабака ва маълумот аз ҳамлаҳо мебошад.";
+    lessons[49].q = "Кадом усул амнияти ҳисобро бештар тақвият медиҳад?";
+    lessons[49].opts = ["Тасдиқи дуомилӣ (2FA)", "Пароли оддии 123456", "Кушодани пайванди ношинос"];
+    lessons[49].ans = "Тасдиқи дуомилӣ (2FA)";
+
+    lessons[50].parts[0][1] = "Зеҳни сунъӣ (AI) қобилияти системаҳои компютерӣ барои омӯзиш аз маълумот ва иҷрои вазифаҳои тафаккурӣ мебошад.";
+    lessons[50].q = "Кадом бахш ба омӯзиши моделҳо аз рӯйи маълумот алоқаманд аст?";
+    lessons[50].opts = ["Machine Learning", "Кабели шабакавӣ", "Принтери лазерӣ"];
+    lessons[50].ans = "Machine Learning";
+
+    let activeId = 44;
+    let selectedOption = null;
+    let currentStudent = "Алӣ";
+    let lastCertData = null;
+    const localAccounts = {};
+    const exportRows = [
+      ["Алӣ", "44. Google Drive — Файлҳои онлайн", 950, "95%", "Аъло"],
+      ["Фарид", "49. Cybersecurity — Амнияти рақамӣ", 900, "90%", "Аъло"],
+      ["Саид", "48. Router — Роутер ва танзим", 850, "85%", "Хуб"],
+      ["Меҳроҷ", "45. Database — Махзани маълумот", 800, "80%", "Хуб"]
+    ];
+
+    window.renderTopics = () => {
+      const q = (document.getElementById("topicSearch").value || "").toLowerCase();
+      const box = document.getElementById("topicList");
+      box.innerHTML = "";
+      Object.values(lessons)
+        .filter(item => item.title.toLowerCase().includes(q))
+        .forEach(item => {
+          const div = document.createElement("div");
+          div.className = "topic-item" + (item.id === activeId ? " active" : "");
+          div.innerHTML = `<span><strong>${item.title}</strong></span><span class="muted">8 қисм</span>`;
+          div.onclick = () => selectTopic(item.id);
+          box.appendChild(div);
+        });
+    };
+
+    function selectTopic(id) {
+      activeId = id;
+      renderTopics();
+      const data = lessons[id];
+      document.getElementById("topicHeading").textContent = data.title;
+      document.getElementById("topicParts").innerHTML = data.parts.map(([t, b]) => `
+        <div class="part-box">
+          <div class="part-title">${t}</div>
+          <div class="muted">${b}</div>
+        </div>
+      `).join("");
+      renderQuizMode();
+    }
+
+    window.renderQuizMode = () => {
+      const mode = document.getElementById("quizTypeSelect").value;
+      const area = document.getElementById("qArea");
+      const qText = document.getElementById("qText");
+      selectedOption = null;
+      document.getElementById("qResult").textContent = "";
+      document.getElementById("getCertBtn").classList.add("hidden");
+
+      const data = lessons[activeId];
+      if (mode === "topic") {
+        qText.textContent = data.q;
+        area.innerHTML = data.opts.map(o => `<button class="option" onclick="pickOpt('${o.replace(/'/g, "\\'")}', this)">${o}</button>`).join("");
+      } else if (mode === "tf") {
+        qText.textContent = `Дуруст ё нодуруст: Мавзӯи «${data.title}» дар технологияҳои муосири иттилоотӣ истифода мешавад.`;
+        area.innerHTML = `
+          <button class="option" onclick="pickOpt('Дуруст', this)">Дуруст</button>
+          <button class="option" onclick="pickOpt('Нодуруст', this)">Нодуруст</button>
+        `;
+      } else if (mode === "match") {
+        qText.textContent = "Ҷуфткунӣ: «Router» ба кадом вазифа мувофиқ аст?";
+        area.innerHTML = `
+          <button class="option" onclick="pickOpt('Тақсими интернет ва шабака', this)">Тақсими интернет ва шабака</button>
+          <button class="option" onclick="pickOpt('Чоп кардани расм дар коғаз', this)">Чоп кардани расм дар коғаз</button>
+        `;
+      } else if (mode === "fill") {
+        qText.textContent = "Ҷойи холиро пур кунед: Барои нигоҳдории сохторёфтаи маълумот _______ истифода мешавад.";
+        area.innerHTML = `<input id="fillInput" placeholder="Ҷавобро нависед (Database / Махзан)..." style="width:100%;" />`;
+      } else {
+        qText.textContent = "Имтиҳони омехта: Кадом технология маълумотро дар серверҳои интернетӣ нигоҳ медорад?";
+        area.innerHTML = `
+          <button class="option" onclick="pickOpt('Cloud Storage', this)">Cloud Storage</button>
+          <button class="option" onclick="pickOpt('Муши компютерӣ', this)">Муши компютерӣ</button>
+        `;
+      }
+    };
+
+    window.pickOpt = (val, btn) => {
+      selectedOption = val;
+      document.querySelectorAll("#qArea .option").forEach(b => b.style.borderColor = "var(--border)");
+      btn.style.borderColor = "var(--accent)";
+    };
+
+    function getGrade(pct) {
+      if (pct >= 90) return "Аъло";
+      if (pct >= 75) return "Хуб";
+      if (pct >= 60) return "Қаноатбахш";
+      return "Такрори дарс";
+    }
+
+    window.checkTest = async () => {
+      const mode = document.getElementById("quizTypeSelect").value;
+      const data = lessons[activeId];
+      let ok = false;
+
+      if (mode === "topic") ok = selectedOption === data.ans;
+      else if (mode === "tf") ok = selectedOption === "Дуруст";
+      else if (mode === "match") ok = selectedOption === "Тақсими интернет ва шабака";
+      else if (mode === "fill") {
+        const v = (document.getElementById("fillInput")?.value || "").trim().toLowerCase();
+        ok = v.includes("database") || v.includes("махзан");
+      } else if (mode === "mixed") ok = select
